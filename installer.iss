@@ -5,6 +5,7 @@
 #define MyAppPublisher "LAN Saturn Team"
 #define MyAppURL "http://127.0.0.1:5000"
 #define MyAppExeName "LAN-Saturn.exe"
+#define MyManagerExeName "LAN-Saturn-ServerManager.exe"
 
 [Setup]
 AppId={{D37A8B9C-4E2F-4F1A-9A8B-6E5D4C3B2A10}
@@ -39,9 +40,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "dist-release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist-release\{#MyManagerExeName}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{autoprograms}\{#MyAppName}\{#MyAppName} Server Manager"; Filename: "{app}\{#MyManagerExeName}"
 Name: "{autoprograms}\{#MyAppName}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
