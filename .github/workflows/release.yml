@@ -1,0 +1,72 @@
+name: Build & Publish Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build/publish (e.g. v1.2.0)"
+        type: string
+        default: "v1.2.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-release:
+    name: Build Windows Native Apps & Installer
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Frontend & Python Dependencies
+        run: |
+          npm ci
+          pip install -r requirements.txt -r requirements-desktop.txt
+
+      - name: Build Frontend & PyInstaller Executables
+        shell: cmd
+        run: build.bat
+
+      - name: Compile Inno Setup Installer
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y
+          }
+          & $iscc installer.iss
+
+      - name: Package Portable ZIP Archive
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.tag }}" }
+          $zipName = "LAN-Saturn-$tag-win64-portable.zip"
+          Compress-Archive -Path "dist-release\LAN-Saturn.exe", "dist-release\LAN-Saturn-ServerManager.exe", "README.md", "LICENSE" -DestinationPath "dist-release\$zipName" -Force
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+          echo "ZIP_PATH=dist-release\$zipName" >> $env:GITHUB_ENV
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "LAN Saturn ${{ env.RELEASE_TAG }} (Windows Native App & Server Manager)"
+          generate_release_notes: true
+          files: |
+            dist-release/LAN-Saturn.exe
+            dist-release/LAN-Saturn-ServerManager.exe
+            dist-installer/LAN-Saturn-Setup.exe
+            ${{ env.ZIP_PATH }}
